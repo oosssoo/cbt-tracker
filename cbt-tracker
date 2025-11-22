@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>КПТ Трекер</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            padding: 24px 16px;
+            color: #0f172a;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 32px;
+            letter-spacing: -0.02em;
+        }
+
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 10px;
+            display: block;
+            letter-spacing: 0.01em;
+        }
+
+        /* Кнопки выбора эмоций */
+        .emotion-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .emotion-btn {
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            font-weight: 500;
+            color: #475569;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .emotion-btn:hover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .emotion-btn.selected {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+
+        /* Уровень тревоги - слайдер */
+        .anxiety-slider-container {
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .slider-wrapper {
+            position: relative;
+            margin-top: 16px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .slider-value {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 32px;
+            font-weight: 700;
+            color: #3b82f6;
+            letter-spacing: -0.02em;
+        }
+
+        .slider-description {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* Текстовые поля */
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            transition: all 0.2s;
+            background: white;
+            color: #0f172a;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea::placeholder, input::placeholder {
+            color: #cbd5e1;
+        }
+
+        textarea {
+            min-height: 90px;
+            line-height: 1.6;
+        }
+
+        /* Кнопка сохранения */
+        .save-btn {
+            width: 100%;
+            padding: 16px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 32px;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.01em;
+        }
+
+        .save-btn:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Успешное сохранение */
+        .success-message {
+            display: none;
+            background: #3b82f6;
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+            margin-top: 16px;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .divider {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 32px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Дневник состояний</h1>
+
+        <div class="section">
+            <label class="label">Ситуация</label>
+            <textarea id="situation" placeholder="Опишите, где вы были и что происходило"></textarea>
+        </div>
+
+        <div class="section">
+            <label class="label">Триггер</label>
+            <input type="text" id="trigger" placeholder="Что запустило реакцию">
+        </div>
+
+        <div class="section">
+            <label class="label">Мысли</label>
+            <textarea id="thoughts" placeholder="Какие мысли возникли в этот момент"></textarea>
+        </div>
+
+        <div class="section">
+            <label class="label">Эмоциональное состояние</label>
+            <div class="emotion-grid">
+                <button class="emotion-btn" data-emotion="Паника" onclick="selectEmotion(this)">Паника</button>
+                <button class="emotion-btn" data-emotion="Тревога" onclick="selectEmotion(this)">Тревога</button>
+                <button class="emotion-btn" data-emotion="Страх" onclick="selectEmotion(this)">Страх</button>
+                <button class="emotion-btn" data-emotion="Стыд" onclick="selectEmotion(this)">Стыд</button>
+                <button class="emotion-btn" data-emotion="Беспокойство" onclick="selectEmotion(this)">Беспокойство</button>
+                <button class="emotion-btn" data-emotion="Спокойствие" onclick="selectEmotion(this)">Спокойствие</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <label class="label">Интенсивность тревоги</label>
+            <div class="anxiety-slider-container">
+                <div class="slider-value" id="anxiety-value">5</div>
+                <div class="slider-description" id="anxiety-desc">Средняя тревога</div>
+                <div class="slider-wrapper">
+                    <input type="range" id="anxiety" min="0" max="10" value="5" oninput="updateAnxiety(this.value)">
+                    <div class="slider-labels">
+                        <span>Спокойно</span>
+                        <span>Паника</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <label class="label">Физические симптомы</label>
+            <input type="text" id="symptoms" placeholder="Опишите телесные ощущения">
+        </div>
+
+        <div class="section">
+            <label class="label">Ваши действия</label>
+            <textarea id="action" placeholder="Что вы сделали в ответ на эту ситуацию"></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="section">
+            <label class="label">Альтернативная мысль</label>
+            <textarea id="alternative" placeholder="Более реалистичный взгляд на ситуацию"></textarea>
+        </div>
+
+        <div class="section">
+            <label class="label">Итоговый результат</label>
+            <textarea id="result" placeholder="Чем всё закончилось"></textarea>
+        </div>
+
+        <div class="section">
+            <label class="label">Интенсивность тревоги после</label>
+            <div class="anxiety-slider-container">
+                <div class="slider-value" id="anxiety-after-value">5</div>
+                <div class="slider-description" id="anxiety-after-desc">Средняя тревога</div>
+                <div class="slider-wrapper">
+                    <input type="range" id="anxiety-after" min="0" max="10" value="5" oninput="updateAnxietyAfter(this.value)">
+                    <div class="slider-labels">
+                        <span>Спокойно</span>
+                        <span>Паника</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <label class="label">Заметки</label>
+            <textarea id="notes" placeholder="Дополнительные наблюдения"></textarea>
+        </div>
+
+        <button class="save-btn" onclick="saveRecord()">Сохранить запись</button>
+
+        <div class="success-message" id="success">Запись успешно сохранена</div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.hide();
+
+        let selectedEmotion = '';
+
+        const anxietyDescriptions = {
+            0: 'Полное спокойствие',
+            1: 'Почти спокойно',
+            2: 'Лёгкое беспокойство',
+            3: 'Небольшая тревога',
+            4: 'Заметная тревога',
+            5: 'Средняя тревога',
+            6: 'Сильная тревога',
+            7: 'Очень сильная тревога',
+            8: 'Интенсивная паника',
+            9: 'Крайняя паника',
+            10: 'Максимальная паника'
+        };
+
+        function selectEmotion(btn) {
+            document.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedEmotion = btn.dataset.emotion;
+        }
+
+        function updateAnxiety(value) {
+            document.getElementById('anxiety-value').textContent = value;
+            document.getElementById('anxiety-desc').textContent = anxietyDescriptions[value];
+        }
+
+        function updateAnxietyAfter(value) {
+            document.getElementById('anxiety-after-value').textContent = value;
+            document.getElementById('anxiety-after-desc').textContent = anxietyDescriptions[value];
+        }
+
+        function saveRecord() {
+            const data = {
+                date: new Date().toLocaleDateString('ru-RU'),
+                time: new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}),
+                situation: document.getElementById('situation').value,
+                trigger: document.getElementById('trigger').value,
+                thoughts: document.getElementById('thoughts').value,
+                emotion: selectedEmotion,
+                anxiety: document.getElementById('anxiety').value,
+                symptoms: document.getElementById('symptoms').value,
+                action: document.getElementById('action').value,
+                alternative: document.getElementById('alternative').value,
+                result: document.getElementById('result').value,
+                anxietyAfter: document.getElementById('anxiety-after').value,
+                notes: document.getElementById('notes').value
+            };
+
+            // Отправляем данные боту
+            tg.sendData(JSON.stringify(data));
+
+            // Показываем успех
+            document.getElementById('success').style.display = 'block';
+            setTimeout(() => {
+                tg.close();
+            }, 1500);
+        }
+
+        // Инициализация
+        document.getElementById('anxiety').addEventListener('input', function(e) {
+            updateAnxiety(e.target.value);
+        });
+
+        document.getElementById('anxiety-after').addEventListener('input', function(e) {
+            updateAnxietyAfter(e.target.value);
+        });
+    </script>
+</body>
+</html>
